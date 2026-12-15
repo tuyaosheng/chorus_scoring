@@ -8,6 +8,7 @@ python/
 build/
 dist/
 archive/
+patch_update/
 *.zip
 
 # 本地运行时数据与用户上传资源（防止隐私与现场数据泄露）
