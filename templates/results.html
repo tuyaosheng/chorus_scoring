@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}成绩汇总{% endblock %}
+{% block content %}
+<h2>各班平均成绩</h2>
+
+<div style="margin-bottom:1rem;">
+    <a class="btn btn-secondary" href="{{ url_for('admin_home') }}">← 返回后台首页</a>
+    <a class="btn" href="{{ url_for('export_scores') }}" style="margin-left:.5rem;">导出全部评分数据（CSV）</a>
+</div>
+
+<div style="margin-bottom:1rem;">
+    <strong>颁奖展示页面：</strong>
+    <a class="btn btn-secondary" href="{{ url_for('awards_tier', session_no=1, tier='second') }}">第一场（从二等奖开始）</a>
+    <a class="btn btn-secondary" href="{{ url_for('awards_tier', session_no=2, tier='second') }}">第二场（从二等奖开始）</a>
+</div>
+<a class="btn btn-secondary" href="{{ url_for('admin_awards_bg') }}">颁奖背景管理</a>
+
+
+<table>
+    <tr>
+        <th>场次</th>
+        <th>班级</th>
+        <th>平均分</th>
+        <th>已有评委数</th>
+        <th>展示链接</th>
+    </tr>
+    {% for r in rows %}
+    <tr>
+        <td>{{ r.session }}</td>
+        <td>{{ r.name }}</td>
+        <td>{% if r.avg_score is not none %}{{ "%.2f"|format(r.avg_score) }}{% else %}-{% endif %}</td>
+        <td>{{ r.cnt }}</td>
+        <td><a href="{{ url_for('display_score', class_id=r.id) }}" target="_blank">打开大屏</a></td>
+    </tr>
+    {% endfor %}
+</table>
+{% endblock %}

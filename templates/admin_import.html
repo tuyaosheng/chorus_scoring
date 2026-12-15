@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block title %}数据导入 / 清空{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.import-row { display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.import-row input[type="file"] { flex:1; min-width:180px; width:100%; }
+.clear-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:.8rem; }
+@media (max-width: 520px) {
+  .import-row { flex-direction:column; align-items:stretch; }
+  .import-row input[type="file"] { min-width:0; }
+  .import-row button { width:100%; }
+  .clear-grid { grid-template-columns:1fr; }
+}
+{% endblock %}
+{% block extra_head %}
+{% include "_avatar_cropper.html" %}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📥 数据导入 / 清空</div>
+  <div class="page-sub">支持 CSV 批量导入，Excel 另存为 CSV 后即可使用</div>
+</div>
+
+<!-- 数据统计 -->
+<div class="stat-row">
+  <div class="stat-card"><div class="sv">{{ class_cnt }}</div><div class="sl">参赛{{ participant_label }}</div></div>
+  <div class="stat-card"><div class="sv">{{ judge_cnt }}</div><div class="sl">评委</div></div>
+  <div class="stat-card"><div class="sv">{{ score_cnt }}</div><div class="sl">评分记录</div></div>
+</div>
+
+<!-- 导入参赛对象 -->
+<div class="card">
+  <div class="card-title">导入参赛{{ participant_label }}</div>
+  <p style="font-size:.88rem;color:var(--muted);margin:0 0 .5rem;">
+    下载模板，按格式填写后上传。勾选「覆盖」会先清空旧数据再写入。
+  </p>
+  {% if import_mode == 'person' %}
+  <div style="font-size:.82rem;background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:.5rem .75rem;margin-bottom:.8rem;color:#0369a1;">
+    当前为<strong>选手模式</strong>：CSV 需要 <code>班级</code>、<code>姓名</code>、<code>场次</code> 三列
+  </div>
+  {% else %}
+  <div style="font-size:.82rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:6px;padding:.5rem .75rem;margin-bottom:.8rem;color:#166534;">
+    当前为<strong>班级模式</strong>：CSV 需要 <code>名称</code>、<code>场次</code> 两列
+  </div>
+  {% endif %}
+  <a class="btn btn-outline btn-sm" href="{{ url_for('template_classes_csv') }}" style="margin-bottom:.9rem;">
+    ⬇ 下载模板 CSV
+  </a>
+
+  <details style="margin-bottom:.9rem;">
+    <summary style="cursor:pointer;color:var(--primary);font-size:.85rem;font-weight:600;">查看字段说明</summary>
+    <div class="table-wrap" style="margin-top:.6rem;">
+      <table>
+        <thead><tr><th>列名</th><th>说明</th><th>示例</th></tr></thead>
+        <tbody>
+          {% if import_mode == 'person' %}
+          <tr><td>班级 <span class="req">必填</span></td><td>所在班级，支持“七年级1班”或“701”</td><td>七年级1班 / 701</td></tr>
+          <tr><td>姓名 <span class="req">必填</span></td><td>选手姓名，将与班级合并显示</td><td>张三</td></tr>
+          {% else %}
+          <tr><td>名称 <span class="req">必填</span></td><td>{{ participant_label }}名称</td><td>701</td></tr>
+          {% endif %}
+          <tr>
+            <td>场次 <span class="opt">可选</span></td>
+            <td>
+              单场：填 <code>1</code>～<code>{{ num_sessions }}</code>；
+              多场：用逗号 <code>1,2</code>（自动建多条记录）；
+              全场：填 <code>all</code>；
+              留空→进入「待分配」，可在后台手动分配
+            </td>
+            <td>1</td>
+          </tr>
+          <tr><td>出场顺序 <span class="opt">可选</span></td><td>数字，留空默认 0</td><td>3</td></tr>
+          <tr><td>节目名称 <span class="opt">可选</span></td><td>大屏不展示，仅供参考</td><td>《我和我的祖国》</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <form method="post" action="{{ url_for('import_classes') }}" enctype="multipart/form-data">
+    <div class="import-row">
+      <input type="file" name="csv_file" accept=".csv,text/csv" required>
+      <label style="font-weight:400;display:flex;align-items:center;gap:.35rem;cursor:pointer;white-space:nowrap;">
+        <input type="checkbox" name="overwrite" value="1"> 覆盖现有数据
+      </label>
+      <button class="btn" type="submit">开始导入</button>
+    </div>
+  </form>
+</div>
+
+<!-- 导入评委 -->
+<div class="card">
+  <div class="card-title">导入评委</div>
+  <p style="font-size:.88rem;color:var(--muted);margin:0 0 .8rem;">
+    可同时上传多张评委头像。系统会按 CSV 中的“头像文件名”自动匹配；你可以在上传后逐张手动裁剪，未手动裁剪的图片会按默认方式处理成统一尺寸。
+  </p>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('template_judges_csv') }}" style="margin-bottom:.9rem;">
+    ⬇ 下载模板 CSV
+  </a>
+
+  <details style="margin-bottom:.9rem;">
+    <summary style="cursor:pointer;color:var(--primary);font-size:.85rem;font-weight:600;">查看字段说明</summary>
+    <div class="table-wrap" style="margin-top:.6rem;">
+      <table>
+        <thead><tr><th>列名</th><th>说明</th><th>示例</th></tr></thead>
+        <tbody>
+          <tr><td>姓名 <span class="req">必填</span></td><td>评委姓名</td><td>张三</td></tr>
+          <tr><td>参与场次 <span class="opt">可选</span></td><td>填 1 到 {{ num_sessions }}，多场用逗号分隔，留空默认全场</td><td>1,2</td></tr>
+          <tr><td>头像文件名 <span class="opt">可选</span></td><td>可填本次同时上传的图片文件名，或 /static/uploads/ 中已有的文件名</td><td>judge1.jpg</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <form method="post" action="{{ url_for('import_judges') }}" enctype="multipart/form-data">
+    <div class="form-group" style="margin-bottom:.7rem;">
+      <label class="form-label">评委 CSV <span class="req">必填</span></label>
+      <div class="import-row">
+        <input type="file" name="csv_file" accept=".csv,text/csv" required>
+      </div>
+    </div>
+    <div class="form-group" style="margin-bottom:.7rem;">
+      <label class="form-label">头像图片 <span class="opt">可选，可多选</span></label>
+      <div class="import-row">
+        <input type="file" name="avatar_files" accept="image/*" multiple data-avatar-crop-multi data-preview-list="judge_avatar_file_list">
+      </div>
+    </div>
+    <div id="judge_avatar_file_list" class="crop-file-list"></div>
+    <div class="import-row">
+      <label style="font-weight:400;display:flex;align-items:center;gap:.35rem;cursor:pointer;white-space:nowrap;">
+        <input type="checkbox" name="overwrite" value="1"> 覆盖现有数据
+      </label>
+      <button class="btn" type="submit">开始导入</button>
+    </div>
+  </form>
+</div>
+
+<!-- 清空 -->
+<div class="card danger-zone">
+  <div class="card-title">⚠️ 清空数据</div>
+  <p style="font-size:.88rem;color:#b91c1c;margin:0 0 .9rem;">
+    此操作<strong>不可撤销</strong>。所有设置（背景图、样式、比赛标题等）不受影响。
+  </p>
+  <form method="post" action="{{ url_for('admin_clear_data') }}"
+        onsubmit="return confirm('确认清空？此操作不可撤销！');">
+    <div class="clear-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">清空范围</label>
+        <select class="form-control" name="target">
+          <option value="scores">仅清空评分（保留{{ participant_label }}和评委）</option>
+          <option value="classes">清空{{ participant_label }}及其评分</option>
+          <option value="judges">清空评委及其评分</option>
+          <option value="all">全部清空（{{ participant_label }}、评委、评分）</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">输入确认码</label>
+        <input class="form-control" type="text" name="confirm_clear"
+               placeholder="输入大写 CLEAR 确认" autocomplete="off">
+      </div>
+    </div>
+    <button class="btn btn-danger" type="submit">确认清空</button>
+  </form>
+</div>
+{% endblock %}

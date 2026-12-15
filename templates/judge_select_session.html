@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}选择场次{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('judge_select') }}">← 重选评委</a>
+{% endblock %}
+{% block extra_style %}
+.session-grid {
+  display: grid;
+  gap: 1rem;
+  max-width: 520px;
+  margin: 1.2rem auto 0;
+}
+@media (max-width: 380px) {
+  .session-grid { grid-template-columns: 1fr !important; max-width: 300px; }
+}
+.session-btn {
+  display: flex; flex-direction: column; align-items: center; gap: .55rem;
+  padding: 1.8rem 1rem;
+  background: var(--surface);
+  border: 2px solid var(--border); border-radius: var(--radius-lg);
+  cursor: pointer; font-family: inherit; width: 100%;
+  transition: border-color .15s, box-shadow .15s, transform .12s;
+  box-shadow: var(--shadow);
+  -webkit-tap-highlight-color: transparent;
+  min-height: 140px;
+}
+.session-btn:hover  { border-color: var(--primary); box-shadow: 0 4px 18px rgba(79,70,229,.2); }
+.session-btn:active { transform: scale(.95); }
+.session-btn .s-icon { font-size: clamp(1.8rem, 6vw, 2.4rem); }
+.session-btn .s-name { font-size: clamp(.95rem, 3.5vw, 1.1rem); font-weight: 800; color: var(--text); text-align: center; }
+{% endblock %}
+{% block content %}
+<div class="page-header" style="text-align:center;">
+  <div class="page-title">请选择评分场次</div>
+  <div class="page-sub">选择后进入该场次的{{ participant_label }}列表</div>
+</div>
+{% set _icons = ['🎵','🎶','🎼','🎤','🎧','🎹','🎸','🎺','🎻','🥁'] %}
+{% set _cols = [available_sessions|length, 3]|min %}
+<form method="post">
+  <div class="session-grid" style="grid-template-columns: repeat({{ _cols }}, 1fr);">
+    {% for s in available_sessions %}
+    <button type="submit" name="session_no" value="{{ s }}" class="session-btn">
+      <span class="s-icon">{{ _icons[(loop.index0) % (_icons|length)] }}</span>
+      <span class="s-name">{{ session_names[s] }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</form>
+{% endblock %}

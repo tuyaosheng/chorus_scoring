@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ session_names[session_no] }} · {{ tier_label }}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;}
+    html,body{width:100%;height:100%;overflow:hidden;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Arial,sans-serif;}
+    .bg{
+      position:relative;width:100%;height:100%;
+      background-image:url('{{ bg_url }}');
+      background-size:cover;background-position:center;
+      color:#fff;
+    }
+    .overlay{position:absolute;inset:0;background:rgba(0,0,0,.38);}
+
+    /* 标题区 */
+    .header{
+      position:absolute;top:0;left:0;right:0;
+      text-align:center;padding:2.5vw 2vw 1.5vw;
+      background:linear-gradient(to bottom,rgba(0,0,0,.55),transparent);
+    }
+    .tier-label{
+      font-size:4vw;font-weight:900;letter-spacing:.08em;
+      text-shadow:0 4px 16px rgba(0,0,0,.6);
+    }
+    .session-label{
+      font-size:1.6vw;opacity:.8;margin-top:.3vw;letter-spacing:.05em;
+    }
+
+    /* 获奖列表 */
+    .list-wrap{
+      position:absolute;top:20%;left:50%;transform:translateX(-50%);
+      width:75%;max-width:1100px;
+      background:rgba(0,0,0,.42);backdrop-filter:blur(8px);
+      border-radius:1.2vw;padding:1.8vw 2.5vw;
+      border:1px solid rgba(255,255,255,.12);
+      max-height:68%;overflow-y:auto;
+    }
+    .list-wrap::-webkit-scrollbar{width:.4vw;}
+    .list-wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.3);border-radius:99px;}
+
+    .item{
+      display:flex;align-items:center;gap:1.2vw;
+      padding:.7vw .5vw;
+      border-bottom:1px solid rgba(255,255,255,.12);
+      font-size:2vw;
+    }
+    .item:last-child{border-bottom:none;}
+    .rank{
+      flex-shrink:0;width:3vw;height:3vw;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-size:1.2vw;font-weight:800;
+      background:rgba(255,255,255,.18);
+    }
+    .rank.top1{background:linear-gradient(135deg,#f59e0b,#ef4444);}
+    .rank.top2{background:linear-gradient(135deg,#94a3b8,#64748b);}
+    .rank.top3{background:linear-gradient(135deg,#92400e,#b45309);}
+    .item-name{flex:1;font-weight:700;}
+    .item-prog{font-size:1.3vw;opacity:.7;}
+    .item-score{font-size:1.6vw;font-weight:800;opacity:.9;flex-shrink:0;}
+
+    /* 左右切换 */
+    .nav{
+      position:absolute;top:50%;transform:translateY(-50%);
+      display:flex;align-items:center;justify-content:center;
+      width:4vw;height:4vw;border-radius:50%;
+      font-size:2vw;text-decoration:none;color:rgba(255,255,255,.6);
+      background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);
+      backdrop-filter:blur(4px);transition:background .15s;
+    }
+    .nav:hover{background:rgba(255,255,255,.25);color:#fff;}
+    .nav-left{left:1.5%;}
+    .nav-right{right:1.5%;}
+
+    /* 返回 */
+    .back{
+      position:absolute;bottom:2.5%;left:2%;
+      padding:.4vw 1vw;background:rgba(0,0,0,.5);
+      border-radius:.5vw;color:rgba(255,255,255,.8);
+      text-decoration:none;font-size:1vw;
+      border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(4px);
+    }
+    .back:hover{color:#fff;}
+
+    /* 竖屏手机适配 */
+    @media (max-width: 600px) and (orientation: portrait) {
+      .tier-label   { font-size:max(4vw, 28px); }
+      .session-label{ font-size:max(1.6vw, 13px); }
+      .list-wrap { width:92%; top:18%; padding:3vw 4vw; border-radius:3vw; max-height:65%; }
+      .item { font-size:max(2vw, 15px); gap:2.5vw; padding:1.5vw .5vw; }
+      .rank { width:6vw; height:6vw; font-size:max(1.2vw, 10px); }
+      .item-prog  { font-size:max(1.3vw, 11px); }
+      .item-score { font-size:max(1.6vw, 13px); }
+      .nav { width:9vw; height:9vw; font-size:5vw; }
+      .back { font-size:max(1vw, 12px); padding:2vw 4vw; border-radius:1.5vw; }
+    }
+    @media (max-width: 960px) and (orientation: landscape) {
+      .tier-label    { font-size:max(4vw, 22px); }
+      .session-label { font-size:max(1.6vw, 11px); }
+      .item { font-size:max(2vw, 12px); }
+      .item-score { font-size:max(1.6vw, 11px); }
+    }
+  </style>
+</head>
+<body>
+<div class="bg">
+  <div class="overlay"></div>
+
+  <div class="header">
+    <div class="tier-label">{{ tier_label }}</div>
+    <div class="session-label">{{ session_names[session_no] }}</div>
+  </div>
+
+  <a class="nav nav-left"  href="{{ url_for('awards_tier', session_no=session_no, tier=prev_tier) }}">‹</a>
+  <a class="nav nav-right" href="{{ url_for('awards_tier', session_no=session_no, tier=next_tier) }}">›</a>
+
+  <div class="list-wrap">
+    {% if winners %}
+      {% for w in winners %}
+      <div class="item">
+        <div class="rank {% if loop.index==1 %}top1{% elif loop.index==2 %}top2{% elif loop.index==3 %}top3{% endif %}">
+          {{ loop.index }}
+        </div>
+        <div class="item-name">
+          {{ w.name }}
+          {% if w.program_name %}<span class="item-prog">《{{ w.program_name }}》</span>{% endif %}
+        </div>
+        <div class="item-score">{{ "%.2f"|format(w.avg_score) }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div style="text-align:center;padding:3vw;font-size:2vw;opacity:.75;">
+        暂无获奖{{ participant_label }}
+      </div>
+    {% endif %}
+  </div>
+
+  <a class="back" href="{{ url_for('results') }}">← 返回成绩汇总</a>
+</div>
+</body>
+</html>

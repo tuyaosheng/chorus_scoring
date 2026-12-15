@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PK 对决 — {{ competition_title }}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+    .bg {
+      position: relative; width: 100%; height: 100%;
+      background-image: url('{{ bg_url }}');
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      color: {{ display_cfg.font_color }};
+    }
+    .overlay { position: absolute; inset: 0; background: rgba(0,0,0,.38); }
+
+    /* 顶部标题 */
+    .title-bar {
+      position: absolute; top: 0; left: 0; right: 0;
+      text-align: center;
+      padding: 2.2vh 2vw 1.5vh;
+      font-size: clamp(1.1rem, 2.5vw, 2.2rem);
+      font-weight: 800;
+      text-shadow: 0 2px 10px rgba(0,0,0,.55);
+      z-index: 1;
+    }
+    .session-label {
+      font-size: clamp(.75rem, 1.4vw, 1.1rem);
+      opacity: .72;
+      margin-top: .3vh;
+    }
+
+    /* 主对决区 */
+    .arena {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 10vw 1fr;
+      align-items: center;
+      padding: 12vh 4vw 6vh;
+      gap: 0;
+      z-index: 1;
+    }
+
+    /* 选手面板 */
+    .side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2vh;
+      padding: 4vh 3vw;
+      border-radius: 2rem;
+      background: rgba(0,0,0,.30);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,.12);
+      transition: border-color .4s, box-shadow .4s;
+      height: 100%;
+      justify-content: center;
+    }
+    .side.winner {
+      border-color: rgba(250,204,21,.75);
+      box-shadow: 0 0 50px rgba(250,204,21,.45), inset 0 0 30px rgba(250,204,21,.08);
+    }
+    .side.loser { opacity: .55; }
+
+    .player-name {
+      font-size: clamp(1.8rem, 4.5vw, 4.5rem);
+      font-weight: 900;
+      text-align: center;
+      text-shadow: 0 3px 14px rgba(0,0,0,.6);
+      line-height: 1.15;
+      word-break: break-all;
+    }
+    .votes-num {
+      font-size: clamp(5rem, 14vw, 13rem);
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 6px 28px rgba(0,0,0,.5);
+      transition: all .4s;
+    }
+    .votes-unit {
+      font-size: clamp(.9rem, 2vw, 1.8rem);
+      opacity: .75;
+      letter-spacing: .1em;
+    }
+    .winner-badge {
+      font-size: clamp(1rem, 2.2vw, 1.8rem);
+      font-weight: 800;
+      background: rgba(250,204,21,.92);
+      color: #1a1100;
+      padding: .5vh 2.5vw;
+      border-radius: 3rem;
+      letter-spacing: .06em;
+    }
+
+    /* VS 分隔 */
+    .vs-col {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .vs-text {
+      font-size: clamp(1.8rem, 5vw, 5rem);
+      font-weight: 900;
+      opacity: .45;
+      text-shadow: 0 2px 8px rgba(0,0,0,.4);
+      letter-spacing: .05em;
+    }
+
+    /* 返回按钮 */
+    .back-btn {
+      position: absolute; top: 1.2%; left: 1.2%; z-index: 10;
+      padding: .45vw 1.15vw;
+      background: rgba(0,0,0,.5); border-radius: .6vw;
+      color: rgba(255,255,255,.8); text-decoration: none; font-size: 1.1vw;
+      backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,.15);
+    }
+    .back-btn:hover { color: #fff; background: rgba(0,0,0,.65); }
+  </style>
+</head>
+<body>
+<div class="bg">
+  <div class="overlay"></div>
+  <a href="{{ url_for('admin_pk', session_no=match.session_no) }}" class="back-btn">← 后台</a>
+
+  <div class="title-bar">
+    {{ competition_title }}
+    <div class="session-label">{{ session_names[match.session_no] }} · PK 对决</div>
+  </div>
+
+  <div class="arena">
+    <!-- 左侧选手 A -->
+    {% set a_wins = match.winner_id == match.class_a_id %}
+    {% set b_wins = match.winner_id == match.class_b_id %}
+    <div class="side {% if a_wins %}winner{% elif b_wins %}loser{% endif %}">
+      <div class="player-name">{{ match.a_name }}</div>
+      <div class="votes-num">{{ match.votes_a }}</div>
+      <div class="votes-unit">票</div>
+      {% if a_wins %}<div class="winner-badge">🏆 晋级</div>{% endif %}
+    </div>
+
+    <!-- VS -->
+    <div class="vs-col">
+      <div class="vs-text">VS</div>
+    </div>
+
+    <!-- 右侧选手 B -->
+    <div class="side {% if b_wins %}winner{% elif a_wins %}loser{% endif %}">
+      <div class="player-name">{{ match.b_name }}</div>
+      <div class="votes-num">{{ match.votes_b }}</div>
+      <div class="votes-unit">票</div>
+      {% if b_wins %}<div class="winner-badge">🏆 晋级</div>{% endif %}
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,119 @@
+<style>
+  .crop-modal[hidden] { display:none !important; }
+  .crop-modal {
+    position:fixed;
+    inset:0;
+    z-index:500;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .crop-backdrop {
+    position:absolute;
+    inset:0;
+    background:rgba(15, 23, 42, .72);
+  }
+  .crop-panel {
+    position:relative;
+    width:min(92vw, 560px);
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 20px 60px rgba(15,23,42,.35);
+    padding:1rem;
+  }
+  .crop-title { font-size:1rem; font-weight:800; margin-bottom:.4rem; }
+  .crop-sub { font-size:.82rem; color:var(--muted); margin-bottom:.9rem; }
+  .crop-viewport {
+    width:min(72vw, 320px);
+    height:min(72vw, 320px);
+    margin:0 auto;
+    border-radius:18px;
+    overflow:hidden;
+    position:relative;
+    background:#0f172a;
+    box-shadow:inset 0 0 0 999px rgba(255,255,255,.02);
+    touch-action:none;
+  }
+  .crop-viewport::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border:2px solid rgba(255,255,255,.9);
+    border-radius:18px;
+    pointer-events:none;
+  }
+  .crop-image {
+    position:absolute;
+    top:0;
+    left:0;
+    user-select:none;
+    -webkit-user-drag:none;
+    transform-origin:top left;
+    cursor:grab;
+  }
+  .crop-zoom-wrap { margin:1rem 0 .5rem; }
+  .crop-zoom-wrap input { width:100%; }
+  .crop-actions {
+    display:flex;
+    justify-content:flex-end;
+    gap:.6rem;
+    margin-top:1rem;
+  }
+  .crop-file-list {
+    display:grid;
+    gap:.65rem;
+    margin-top:.8rem;
+  }
+  .crop-file-row {
+    display:grid;
+    grid-template-columns:48px 1fr auto;
+    gap:.7rem;
+    align-items:center;
+    padding:.55rem .65rem;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:#f8fafc;
+  }
+  .crop-file-thumb {
+    width:48px;
+    height:48px;
+    border-radius:10px;
+    object-fit:cover;
+    border:1px solid var(--border);
+  }
+  .crop-file-meta {
+    font-size:.82rem;
+    color:var(--text);
+    word-break:break-all;
+  }
+  .crop-file-actions {
+    display:flex;
+    gap:.45rem;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+  }
+</style>
+<div id="avatar-cropper-modal" class="crop-modal" hidden>
+  <div class="crop-backdrop" data-crop-backdrop></div>
+  <div class="crop-panel">
+    <div class="crop-title">裁剪头像</div>
+    <div class="crop-sub">拖动图片调整位置，滑动缩放后确认。</div>
+    <div class="crop-viewport" data-crop-viewport>
+      <img class="crop-image" data-crop-image alt="裁剪预览">
+    </div>
+    <div class="crop-zoom-wrap">
+      <label class="form-label">缩放</label>
+      <input type="range" class="form-control" data-crop-zoom min="1" max="3" step="0.01" value="1">
+    </div>
+    <div class="crop-actions">
+      <button type="button" class="btn btn-ghost" data-crop-cancel>取消</button>
+      <button type="button" class="btn" data-crop-confirm>确认裁剪</button>
+    </div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='avatar_cropper.js') }}"></script>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    if (window.initAvatarCropper) window.initAvatarCropper();
+  });
+</script>

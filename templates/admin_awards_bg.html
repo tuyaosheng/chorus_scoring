@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}颁奖背景管理{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🏆 颁奖背景管理</div>
+  <div class="page-sub">为每个"场次 × 奖项"单独设置背景图，未设置则回落到大屏通用背景</div>
+</div>
+
+<div class="card">
+  <div class="card-title">上传背景图</div>
+  <form method="post" enctype="multipart/form-data">
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+      <div class="form-group" style="margin:0;flex:1;min-width:120px;">
+        <label class="form-label">场次</label>
+        <select class="form-control" name="session_no">
+          {% for s in available_sessions %}
+          <option value="{{ s }}">{{ session_names[s] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;flex:1;min-width:120px;">
+        <label class="form-label">奖项</label>
+        <select class="form-control" name="tier">
+          {% for tier in award_tiers %}
+          <option value="{{ tier.id }}">{{ tier.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;flex:2;min-width:160px;">
+        <label class="form-label">图片文件</label>
+        <input type="file" name="awards_bg" accept="image/*" required style="width:100%;">
+      </div>
+      <button class="btn" type="submit">上传 / 替换</button>
+    </div>
+  </form>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;">
+  {% for sess in available_sessions %}
+    {% for tier in award_tiers|reverse %}
+    <div class="card" style="padding:1rem;">
+      <div style="font-weight:700;font-size:.85rem;margin-bottom:.4rem;">
+        {{ session_names[sess] }} · {{ tier.label }}
+      </div>
+      {% if current[(sess, tier.id)] %}
+        <img src="{{ current[(sess, tier.id)] }}"
+             style="width:100%;height:120px;object-fit:cover;border-radius:6px;border:1px solid var(--border);margin-bottom:.5rem;">
+      {% else %}
+        <div style="width:100%;height:120px;background:#f8fafc;border-radius:6px;border:1px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.82rem;margin-bottom:.5rem;">未设置</div>
+      {% endif %}
+      <a class="btn btn-outline btn-sm" style="width:100%;justify-content:center;"
+         href="{{ url_for('awards_tier', session_no=sess, tier=tier.id) }}" target="_blank">预览颁奖页</a>
+    </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endblock %}

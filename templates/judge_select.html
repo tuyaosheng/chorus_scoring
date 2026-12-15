@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}评委登录{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('index') }}">← 首页</a>
+{% endblock %}
+{% block extra_style %}
+.login-wrap {
+  max-width: 400px;
+  margin: 2rem auto 0;
+}
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem 1.8rem;
+  box-shadow: var(--shadow);
+}
+.login-icon {
+  text-align: center;
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+.login-title {
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: .35rem;
+}
+.login-sub {
+  text-align: center;
+  font-size: .88rem;
+  color: var(--muted);
+  margin-bottom: 1.4rem;
+}
+{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="login-card">
+    <div class="login-icon">👋</div>
+    <div class="login-title">评委登录</div>
+    <div class="login-sub">请选择您的姓名进入评分</div>
+
+    {% if judges %}
+    <form method="post">
+      <div class="form-group">
+        <label class="form-label">我是</label>
+        <select class="form-control" name="judge_id" required>
+          <option value="" disabled selected>— 请选择评委 —</option>
+          {% for j in judges %}
+          <option value="{{ j.id }}">{{ j.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-lg" type="submit" style="width:100%;margin-top:.4rem;">
+        进入评分 →
+      </button>
+    </form>
+    {% else %}
+    <p style="text-align:center;color:var(--muted);padding:1rem 0;">
+      暂无评委，请先在后台添加。
+    </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

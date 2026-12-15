@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ session_names[session_no] }} 颁奖结果{% endblock %}
+{% block content %}
+<h2>{{ session_names[session_no] }} 颁奖结果</h2>
+
+<h3>特金奖</h3>
+<ul>
+  {% for c in special %}
+    <li>{{ loop.index }}. {{ c.name }}（平均分：{{ "%.2f"|format(c.avg_score) }}）</li>
+  {% endfor %}
+</ul>
+
+<h3>一等奖</h3>
+<ul>
+  {% for c in first %}
+    <li>{{ loop.index }}. {{ c.name }}（平均分：{{ "%.2f"|format(c.avg_score) }}）</li>
+  {% endfor %}
+</ul>
+
+<h3>二等奖</h3>
+<ul>
+  {% for c in second %}
+    <li>{{ loop.index }}. {{ c.name }}（平均分：{{ "%.2f"|format(c.avg_score) }}）</li>
+  {% endfor %}
+</ul>
+
+<hr>
+<a class="btn btn-secondary" href="{{ url_for('results') }}">← 返回成绩汇总</a>
+{% endblock %}

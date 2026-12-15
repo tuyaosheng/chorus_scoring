@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}编辑{{ participant_label }}{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_classes_by_session', session_no=class_row.session) }}">← 返回列表</a>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">编辑{{ participant_label }}</div>
+  <div class="page-sub">{{ class_row.name }}</div>
+</div>
+
+<form method="post">
+  <div class="card">
+    <div class="form-group">
+      <label class="form-label">{{ participant_label }}名称 <span class="req">必填</span></label>
+      <input class="form-control" type="text" name="name"
+             value="{{ class_row.name }}" required>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">出场顺序</label>
+        <input class="form-control" type="number" name="order_no"
+               value="{{ class_row.order_no }}" placeholder="数字越小越靠前">
+        <div class="form-hint">影响评委端列表顺序与大屏切换顺序</div>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">所属场次</label>
+        <select class="form-control" name="session" required>
+          <option value="0" {% if class_row.session==0 %}selected{% endif %}>📌 待分配</option>
+          {% for s in available_sessions %}
+          <option value="{{ s }}" {% if class_row.session==s %}selected{% endif %}>{{ session_names[s] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top:1rem;margin-bottom:0;">
+      <label class="form-label">节目名称 <span class="opt">可选</span></label>
+      <input class="form-control" type="text" name="program_name"
+             value="{{ class_row.program_name or '' }}" placeholder="后台记录用，大屏不展示">
+    </div>
+  </div>
+
+  <div style="display:flex;gap:.7rem;">
+    <button class="btn" type="submit">💾 保存</button>
+    <a class="btn btn-ghost"
+       href="{{ url_for('admin_classes_by_session', session_no=class_row.session) }}">取消</a>
+  </div>
+</form>
+{% endblock %}

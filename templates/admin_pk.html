@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}PK 对决管理 — {{ session_names[session_no] }}{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.match-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 1rem 1.1rem;
+  margin-bottom: .8rem;
+  box-shadow: var(--shadow-sm);
+}
+.match-sides {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+}
+.side-box {
+  text-align: center; min-width: 90px; flex: 1;
+}
+.side-name { font-weight: 800; font-size: .95rem; }
+.side-votes { font-size: 2rem; font-weight: 900; color: var(--primary); line-height: 1.1; }
+.side-unit  { font-size: .72rem; color: var(--muted); }
+.match-divider { font-size: 1.4rem; font-weight: 900; opacity: .3; flex-shrink: 0; }
+.match-actions { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .8rem; padding-top: .8rem; border-top: 1px solid var(--border); align-items: center; }
+.add-grid { display: grid; grid-template-columns: 1fr 1fr 80px auto; gap: .7rem; align-items: end; }
+@media (max-width: 560px) { .add-grid { grid-template-columns: 1fr 1fr; } }
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">⚔️ PK 对决管理</div>
+  <div class="page-sub">{{ session_names[session_no] }} · 共 {{ matches|length }} 场对决</div>
+</div>
+
+<!-- 新建对决 -->
+<details class="card" style="margin-bottom:1.2rem;" {% if not matches %}open{% endif %}>
+  <summary style="font-weight:700;font-size:.9rem;cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4rem;">
+    <span>➕</span> 新建对决
+  </summary>
+  {% if available_classes|length >= 2 %}
+  <form method="post" style="margin-top:1rem;">
+    <div class="add-grid">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">左侧选手</label>
+        <select class="form-control" name="class_a_id" required>
+          <option value="">— 选择 —</option>
+          {% for c in available_classes %}
+          <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">右侧选手</label>
+        <select class="form-control" name="class_b_id" required>
+          <option value="">— 选择 —</option>
+          {% for c in available_classes %}
+          <option value="{{ c.id }}">{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">顺序</label>
+        <input class="form-control" type="number" name="order_no" value="0" min="0">
+      </div>
+      <button class="btn" type="submit" style="height:38px;margin-top:auto;">添加</button>
+    </div>
+  </form>
+  {% else %}
+  <p style="margin-top:.8rem;font-size:.88rem;color:var(--muted);">
+    可供配对的选手不足（需至少 2 位未配对的选手）。
+    请先在
+    <a href="{{ url_for('admin_classes_by_session', session_no=session_no) }}" style="color:var(--primary);">参赛管理</a>
+    中添加选手，或检查是否所有选手已配对。
+  </p>
+  {% endif %}
+</details>
+
+<!-- 对决列表 -->
+{% for m in matches %}
+{% set a_wins = m.winner_id == m.a_id %}
+{% set b_wins = m.winner_id == m.b_id %}
+<div class="match-card">
+  <div class="match-sides">
+    <!-- 左侧 -->
+    <div class="side-box" style="{% if a_wins %}color:var(--primary);{% elif b_wins %}opacity:.45;{% endif %}">
+      <div class="side-name">{{ m.a_name }}</div>
+      <div class="side-votes">{{ m.votes_a }}</div>
+      <div class="side-unit">票</div>
+      {% if a_wins %}<span class="badge badge-yellow" style="margin-top:.3rem;display:inline-block;">晋级</span>{% endif %}
+    </div>
+
+    <div class="match-divider">VS</div>
+
+    <!-- 右侧 -->
+    <div class="side-box" style="{% if b_wins %}color:var(--primary);{% elif a_wins %}opacity:.45;{% endif %}">
+      <div class="side-name">{{ m.b_name }}</div>
+      <div class="side-votes">{{ m.votes_b }}</div>
+      <div class="side-unit">票</div>
+      {% if b_wins %}<span class="badge badge-yellow" style="margin-top:.3rem;display:inline-block;">晋级</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="match-actions">
+    <!-- 修改票数 -->
+    <form method="post" action="{{ url_for('admin_pk_votes', match_id=m.id) }}"
+          style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;">
+      <input type="number" name="votes_a" value="{{ m.votes_a }}" min="0"
+             style="width:64px;padding:.25rem .4rem;border:1px solid var(--border);border-radius:6px;font-size:.88rem;text-align:center;">
+      <span style="font-size:.75rem;color:var(--muted);">VS</span>
+      <input type="number" name="votes_b" value="{{ m.votes_b }}" min="0"
+             style="width:64px;padding:.25rem .4rem;border:1px solid var(--border);border-radius:6px;font-size:.88rem;text-align:center;">
+      <button class="btn btn-outline btn-sm" type="submit">保存票数</button>
+    </form>
+
+    <!-- 大屏链接 -->
+    <a class="btn btn-outline btn-sm" href="{{ url_for('pk_display', match_id=m.id) }}" target="_blank">
+      🖥 大屏
+    </a>
+
+    <!-- 手动晋级覆盖 -->
+    {% if m.winner_id %}
+      <form method="post" action="{{ url_for('admin_pk_winner', match_id=m.id) }}" style="display:inline;">
+        <input type="hidden" name="winner_id" value="clear">
+        <button class="btn btn-ghost btn-sm" type="submit">取消晋级</button>
+      </form>
+    {% else %}
+      <form method="post" action="{{ url_for('admin_pk_winner', match_id=m.id) }}" style="display:inline;">
+        <input type="hidden" name="winner_id" value="{{ m.a_id }}">
+        <button class="btn btn-outline btn-sm" type="submit">强制晋级 {{ m.a_name }}</button>
+      </form>
+      <form method="post" action="{{ url_for('admin_pk_winner', match_id=m.id) }}" style="display:inline;">
+        <input type="hidden" name="winner_id" value="{{ m.b_id }}">
+        <button class="btn btn-outline btn-sm" type="submit">强制晋级 {{ m.b_name }}</button>
+      </form>
+    {% endif %}
+
+    <span style="flex:1;"></span>
+
+    <!-- 删除 -->
+    <form method="post" action="{{ url_for('admin_pk_delete', match_id=m.id) }}" style="display:inline;"
+          onsubmit="return confirm('确定删除该对决？票数数据将一并清除。');">
+      <button class="btn btn-secondary btn-sm" type="submit">删除</button>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+{% if not matches %}
+<div class="card" style="text-align:center;color:var(--muted);padding:2.5rem;">
+  暂无对决，点击上方「新建对决」开始配对
+</div>
+{% endif %}
+
+{% endblock %}

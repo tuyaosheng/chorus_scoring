@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}比赛基本设置{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.session-name-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+.award-row {
+  display:grid;
+  grid-template-columns: 1.2fr .6fr auto;
+  gap:.8rem;
+  align-items:end;
+  margin-bottom:.8rem;
+}
+@media (max-width: 640px) {
+  .award-row { grid-template-columns:1fr; }
+}
+@media (max-width: 480px) { .session-name-grid { grid-template-columns:1fr; } }
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">⚙️ 比赛基本设置</div>
+  <div class="page-sub">修改后全站立即生效</div>
+</div>
+
+<form method="post">
+  <div class="card">
+    <div class="card-title">赛事信息</div>
+
+    <div class="form-group">
+      <label class="form-label">比赛标题</label>
+      <input class="form-control" type="text" name="competition_title"
+             value="{{ cfg.competition_title }}" placeholder="如：2025年校园合唱节" required>
+      <div class="form-hint">显示在页面顶部、首页和大屏标题栏</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">参赛者称谓</label>
+      <input class="form-control" type="text" name="participant_label"
+             value="{{ cfg.participant_label }}" placeholder="如：班级、选手、队伍" required>
+      <div class="form-hint">替换界面中所有"班级"字样，例如改为"选手"后，"班级列表"变为"选手列表"</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">场次设置</div>
+    <div class="form-group">
+      <label class="form-label">共几场 <span class="req">必填</span></label>
+      <input class="form-control" type="number" name="num_sessions" min="1" max="10"
+             value="{{ cfg.num_sessions }}" required style="max-width:120px;">
+      <div class="form-hint">最少 1 场，最多 10 场。增加场次后，请为每场添加参赛对象和评委</div>
+    </div>
+    {% for i in range(1, cfg.num_sessions + 1) %}
+    {% set stype = cfg.session_types.get(i, 'score') %}
+    <div class="form-group" style="padding-bottom:.9rem;{% if not loop.last %}border-bottom:1px solid var(--border);margin-bottom:.9rem;{% else %}margin-bottom:0;{% endif %}">
+      <label class="form-label">第 {{ i }} 场</label>
+      <div style="display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;">
+        <input class="form-control" type="text" name="session_name_{{ i }}"
+               value="{{ cfg.session_names[i] }}" placeholder="如：第{{ i }}场" required
+               style="max-width:200px;flex:1;min-width:100px;">
+        <span style="font-size:.82rem;color:var(--muted);white-space:nowrap;">模式：</span>
+        <label style="font-weight:400;display:flex;align-items:center;gap:.25rem;cursor:pointer;white-space:nowrap;">
+          <input type="radio" name="session_type_{{ i }}" value="score"
+                 {% if stype == 'score' %}checked{% endif %}> 评分模式
+        </label>
+        <label style="font-weight:400;display:flex;align-items:center;gap:.25rem;cursor:pointer;white-space:nowrap;">
+          <input type="radio" name="session_type_{{ i }}" value="pk"
+                 {% if stype == 'pk' %}checked{% endif %}> PK 投票
+        </label>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">算分方式</div>
+    <p style="font-size:.88rem;color:var(--muted);margin:0 0 1rem;">
+      切换后全站实时生效，大屏得分、成绩汇总、颁奖排名和 Excel 导出会同步重算（不影响已录入的评委原始分）。
+    </p>
+    <div style="display:flex;flex-direction:column;gap:.7rem;">
+      <label style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-weight:400;">
+        <input type="radio" name="score_calc_mode" value="average"
+               {% if cfg.score_calc_mode == 'average' %}checked{% endif %}
+               style="margin-top:.2rem;flex-shrink:0;">
+        <div>
+          <div style="font-weight:700;">直接取平均</div>
+          <div style="font-size:.82rem;color:var(--muted);">
+            所有参与本场的有效评委打分直接求算术平均。
+          </div>
+        </div>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-weight:400;">
+        <input type="radio" name="score_calc_mode" value="trimmed"
+               {% if cfg.score_calc_mode == 'trimmed' %}checked{% endif %}
+               style="margin-top:.2rem;flex-shrink:0;">
+        <div>
+          <div style="font-weight:700;">去掉最高分和最低分取平均</div>
+          <div style="font-size:.82rem;color:var(--muted);">
+            有效评委打分满 3 人时去掉 1 个最高分和 1 个最低分再求平均（大屏同步标记被去掉的分数）；不足 3 人时自动取全部平均。
+          </div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">参赛对象导入模式</div>
+    <p style="font-size:.88rem;color:var(--muted);margin:0 0 1rem;">
+      决定导入 CSV 时需要填写哪些列，以及模板的列名格式。
+    </p>
+    <div style="display:flex;flex-direction:column;gap:.7rem;">
+      <label style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-weight:400;">
+        <input type="radio" name="import_mode" value="class"
+               {% if cfg.import_mode == 'class' %}checked{% endif %}
+               style="margin-top:.2rem;flex-shrink:0;">
+        <div>
+          <div style="font-weight:700;">班级模式</div>
+          <div style="font-size:.82rem;color:var(--muted);">
+            CSV 列：<code>名称</code>、<code>场次</code>、<code>出场顺序</code>（可选）、<code>节目名称</code>（可选）
+          </div>
+        </div>
+      </label>
+      <label style="display:flex;align-items:flex-start;gap:.6rem;cursor:pointer;font-weight:400;">
+        <input type="radio" name="import_mode" value="person"
+               {% if cfg.import_mode == 'person' %}checked{% endif %}
+               style="margin-top:.2rem;flex-shrink:0;">
+        <div>
+          <div style="font-weight:700;">选手模式</div>
+          <div style="font-size:.82rem;color:var(--muted);">
+            CSV 列：<code>班级</code>、<code>姓名</code>、<code>场次</code>、<code>出场顺序</code>（可选）、<code>节目名称</code>（可选）<br>
+            导入后显示名称为"班级 姓名"
+          </div>
+        </div>
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">奖项设置</div>
+    <p style="font-size:.88rem;color:var(--muted);margin:0 0 1rem;">
+      可分别修改每个奖项的名称和名额数量。同分规则保持不变：跨奖项同分时并入更高奖项，并相应压缩下一档名额。
+    </p>
+    <div id="award-list">
+      {% for tier in cfg.award_tiers %}
+      <div class="award-row">
+        <input type="hidden" name="award_id" value="{{ tier.id }}">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">奖项名称</label>
+          <input class="form-control" type="text" name="award_label" value="{{ tier.label }}" required>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">数量</label>
+          <input class="form-control" type="number" min="0" step="1" name="award_count" value="{{ tier.count }}" required>
+        </div>
+        <button class="btn btn-outline" type="button" data-award-remove>删除</button>
+      </div>
+      {% endfor %}
+    </div>
+    <button class="btn btn-outline btn-sm" type="button" id="add-award-btn">+ 添加奖项</button>
+  </div>
+
+  <button class="btn btn-lg" type="submit">💾 保存设置</button>
+</form>
+<template id="award-row-template">
+  <div class="award-row">
+    <input type="hidden" name="award_id" value="">
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">奖项名称</label>
+      <input class="form-control" type="text" name="award_label" value="" required>
+    </div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">数量</label>
+      <input class="form-control" type="number" min="0" step="1" name="award_count" value="0" required>
+    </div>
+    <button class="btn btn-outline" type="button" data-award-remove>删除</button>
+  </div>
+</template>
+<script>
+  (() => {
+    const list = document.getElementById('award-list');
+    const addBtn = document.getElementById('add-award-btn');
+    const tpl = document.getElementById('award-row-template');
+
+    function bindRemove(btn) {
+      btn.addEventListener('click', () => {
+        const rows = list.querySelectorAll('.award-row');
+        if (rows.length <= 1) {
+          alert('至少保留一个奖项。');
+          return;
+        }
+        btn.closest('.award-row')?.remove();
+      });
+    }
+
+    list.querySelectorAll('[data-award-remove]').forEach(bindRemove);
+    addBtn.addEventListener('click', () => {
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      list.appendChild(node);
+      bindRemove(node.querySelector('[data-award-remove]'));
+      node.querySelector('input[name="award_label"]').focus();
+    });
+  })();
+</script>
+{% endblock %}

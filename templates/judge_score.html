@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}{{ class_row.name }} 评分{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('judge_classes') }}">← 列表</a>
+{% endblock %}
+{% block extra_style %}
+/* ── 顶部信息条 ── */
+.score-hero {
+  background: linear-gradient(135deg, var(--primary) 0%, #7c3aed 100%);
+  color: #fff; border-radius: var(--radius-lg);
+  padding: 1.2rem 1.4rem; margin-bottom: 1.2rem;
+  box-shadow: 0 4px 20px rgba(79,70,229,.22);
+}
+.score-hero .sh-label   { font-size: .82rem; opacity: .8; margin-bottom: .1rem; }
+.score-hero .sh-name    { font-size: 1.5rem; font-weight: 800; line-height: 1.2; }
+.score-hero .sh-session { font-size: .85rem; opacity: .75; margin-top: .2rem; }
+
+/* ── 提示栏 ── */
+.score-note {
+  background: #f0f9ff; border: 1px solid #bae6fd; border-radius: var(--radius);
+  padding: .75rem 1rem; font-size: .88rem; color: #0369a1; margin-bottom: 1.2rem;
+  display: flex; align-items: flex-start; gap: .4rem;
+}
+
+/* ── 总分输入区 ── */
+.total-box {
+  background: var(--primary-light); border: 2px solid var(--primary);
+  border-radius: var(--radius-lg); padding: 1.2rem 1.2rem; margin-bottom: 1.2rem;
+}
+.total-box .tb-label { font-size: .88rem; font-weight: 700; color: var(--primary); margin-bottom: .6rem; }
+.total-input {
+  width: 100%; padding: .7rem .8rem;
+  font-size: clamp(1.8rem, 8vw, 2.8rem);
+  font-weight: 900; color: var(--primary);
+  text-align: center; letter-spacing: .05em;
+  border: 2px solid var(--primary); border-radius: var(--radius);
+  font-family: inherit; background: #fff;
+  min-height: 72px;
+  -webkit-appearance: none; appearance: none;
+}
+.total-input:focus { outline: none; box-shadow: 0 0 0 4px rgba(79,70,229,.18); }
+
+/* ── 分项评分 ── */
+.sub-scores { display: grid; gap: .85rem; }
+.sub-item .sub-label { font-size: .92rem; font-weight: 700; margin-bottom: .1rem; }
+.sub-item .sub-hint  { font-size: .78rem; color: var(--muted); margin-bottom: .3rem; line-height: 1.4; }
+.sub-item .sub-range { font-size: .75rem; color: var(--muted); margin-top: .25rem; }
+
+/* ── 提交按钮区 ── */
+.submit-bar {
+  display: grid; gap: .7rem;
+  grid-template-columns: 1fr;
+  margin-top: 1.2rem;
+  position: sticky; bottom: 0;
+  background: var(--bg);
+  padding: .8rem 0 .5rem;
+}
+@media (min-width: 480px) {
+  .submit-bar { grid-template-columns: 1fr auto; }
+}
+
+/* ── <details> 折叠样式 ── */
+details.sub-panel { margin-bottom: 1.2rem; }
+details.sub-panel > summary {
+  list-style: none; display: flex; align-items: center; gap: .4rem;
+  cursor: pointer; padding: .9rem 1rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); font-weight: 700; font-size: .92rem;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+details.sub-panel > summary::-webkit-details-marker { display: none; }
+details.sub-panel[open] > summary {
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-bottom-color: transparent;
+}
+details.sub-panel[open] .sub-body {
+  border: 1px solid var(--border); border-top: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  padding: 1rem 1rem 1.2rem; background: var(--surface);
+}
+.chevron { transition: transform .2s; }
+details[open] .chevron { transform: rotate(90deg); }
+{% endblock %}
+
+{% block content %}
+<div class="score-hero">
+  <div class="sh-label">{{ participant_label }}</div>
+  <div class="sh-name">{{ class_row.name }}</div>
+  <div class="sh-session">{{ session_names[active_session] }}</div>
+</div>
+
+<div class="score-note">
+  💡 在下方输入总分并提交即可。
+</div>
+
+<form method="post">
+
+  <!-- 总分 -->
+  <div class="total-box">
+    <div class="tb-label">✏️ 直接给总分（0 – 100）</div>
+    <input class="total-input" type="number" name="total_override"
+           step="0.01" min="0" max="100"
+           inputmode="decimal"
+           value="{{ score_row.total if score_row else '' }}"
+           placeholder="0 – 100">
+    <div class="form-hint" style="margin-top:.5rem;">
+      填写后以此为准；留空则自动累加下方分项得分
+    </div>
+  </div>
+
+  {# 分项评分折叠区（暂时停用）
+  <details class="sub-panel">
+    <summary>
+      <span class="chevron">▶</span>
+      分项评分（音准 / 节奏 / 音色 / 歌曲表达 / 综合印象 / 原创附加分）
+    </summary>
+    <div class="sub-body">
+      <div class="sub-scores">
+        {% set items = [
+          ("pitch",          "1、音准",     "满分 30 分", "根据合唱选手对歌曲曲调的把握，是否有走音、跑调等情况。", 30, score_row.pitch if score_row else ''),
+          ("rhythm",         "2、节奏",     "满分 20 分", "根据合唱选手对歌曲节奏的把握，是否有抢、拖节拍等情况。", 20, score_row.rhythm if score_row else ''),
+          ("timbre",         "3、音色",     "满分 20 分", "是否饱满、有特点等。", 20, score_row.timbre if score_row else ''),
+          ("expression",     "4、歌曲表达", "满分 10 分", "和声配合是否分明，吐字是否清晰，感染力等。", 10, score_row.expression if score_row else ''),
+          ("overall",        "5、综合印象", "满分 20 分", "选曲是否适合合唱、指挥与造型、台风与驾驭能力等。", 20, score_row.overall if score_row else ''),
+          ("original_bonus", "6、原创附加分","满分 13 分，可为 0", "仅对完全原创歌曲加分，由评委酌情给分。", 13, score_row.original_bonus if score_row else ''),
+        ] %}
+        {% for name, label, range_txt, hint, maxv, val in items %}
+        <div class="sub-item">
+          <div class="sub-label">{{ label }} <span class="badge badge-gray" style="font-size:.72rem;">{{ range_txt }}</span></div>
+          <div class="sub-hint">{{ hint }}</div>
+          <input class="form-control" type="number" name="{{ name }}"
+                 step="0.01" min="0" max="{{ maxv }}"
+                 inputmode="decimal"
+                 value="{{ val }}"
+                 placeholder="0 – {{ maxv }}">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </details>
+  #}
+
+  <!-- 提交 -->
+  <div class="submit-bar">
+    <button class="btn btn-lg" type="submit" style="width:100%;font-size:1.1rem;">
+      ✅ 提交评分
+    </button>
+    <a class="btn btn-ghost" href="{{ url_for('judge_classes') }}"
+       style="padding:.8rem 1.4rem;font-size:1rem;">取消</a>
+  </div>
+
+</form>
+{% endblock %}

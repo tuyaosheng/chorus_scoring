@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}复制选手到{{ dst_label }}{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_classes_by_session', session_no=session_no) }}">← 返回</a>
+{% endblock %}
+{% block extra_style %}
+.copy-item {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .55rem .7rem;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+  user-select: none;
+}
+.copy-item:hover { border-color: var(--primary); background: #f5f3ff; }
+.copy-item.selected { border-color: var(--primary); background: #ede9fe; }
+.copy-item input[type=checkbox] { display: none; }
+.copy-seq {
+  min-width: 1.6rem; height: 1.6rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: .78rem; font-weight: 700;
+  display: none; align-items: center; justify-content: center;
+}
+.copy-item.selected .copy-seq { display: flex; }
+.copy-name { font-weight: 600; flex: 1; }
+.copy-sub { font-size: .78rem; color: var(--muted); }
+.copy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .6rem; }
+{% endblock %}
+{% block extra_head %}
+<script>
+var selectionOrder = [];
+
+function toggleItem(el) {
+  var cb = el.querySelector('input[type=checkbox]');
+  var seq = el.querySelector('.copy-seq');
+  var id = cb.value;
+  if (el.classList.contains('selected')) {
+    el.classList.remove('selected');
+    cb.checked = false;
+    selectionOrder = selectionOrder.filter(function(x){ return x !== id; });
+  } else {
+    el.classList.add('selected');
+    cb.checked = true;
+    selectionOrder.push(id);
+  }
+  // 更新序号气泡
+  var num = 1;
+  selectionOrder.forEach(function(sid) {
+    var s = document.querySelector('.copy-seq[data-id="' + sid + '"]');
+    if (s) { s.textContent = num++; }
+  });
+  document.getElementById('selection_order').value = selectionOrder.join(',');
+  document.getElementById('copy-count').textContent = selectionOrder.length;
+}
+
+function selectAll() {
+  document.querySelectorAll('.copy-item:not(.selected)').forEach(function(el){ toggleItem(el); });
+}
+function clearAll() {
+  document.querySelectorAll('.copy-item.selected').forEach(function(el){ toggleItem(el); });
+}
+</script>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">复制选手</div>
+  <div class="page-sub">从「{{ src_label }}」→「{{ dst_label }}」</div>
+</div>
+
+{% if src_classes %}
+<form method="post" action="{{ url_for('admin_classes_copy_from', session_no=session_no) }}">
+  <input type="hidden" name="source_session" value="{{ src }}">
+  <input type="hidden" name="selection_order" id="selection_order" value="">
+
+  <div class="card" style="margin-bottom:1rem;">
+    <div style="display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;">
+      <span style="font-size:.88rem;color:var(--muted);">共 {{ src_classes|length }} 名选手，已选 <strong id="copy-count">0</strong> 名</span>
+      <button type="button" class="btn btn-outline btn-sm" onclick="selectAll()">全选</button>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+
+  <div class="copy-grid" style="margin-bottom:1.2rem;">
+    {% for c in src_classes %}
+    <label class="copy-item" onclick="toggleItem(this); return false;">
+      <input type="checkbox" name="class_ids" value="{{ c.id }}">
+      <span class="copy-seq" data-id="{{ c.id }}"></span>
+      <span class="copy-name">{{ c.name }}</span>
+      {% if c.program_name %}
+      <span class="copy-sub">{{ c.program_name }}</span>
+      {% endif %}
+    </label>
+    {% endfor %}
+  </div>
+
+  <div style="display:flex;gap:.7rem;">
+    <button class="btn" type="submit">复制到「{{ dst_label }}」</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin_classes_by_session', session_no=session_no) }}">取消</a>
+  </div>
+</form>
+{% else %}
+<div class="card" style="text-align:center;color:var(--muted);padding:2rem;">
+  「{{ src_label }}」暂无选手可复制
+</div>
+<a class="btn btn-ghost" href="{{ url_for('admin_classes_by_session', session_no=session_no) }}">返回</a>
+{% endif %}
+{% endblock %}

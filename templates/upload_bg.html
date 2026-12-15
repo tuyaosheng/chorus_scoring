@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}背景图设置{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🖼️ 大屏背景图设置</div>
+  <div class="page-sub">成绩展示页面背景 · 分场优先，未设置则回落到通用背景</div>
+</div>
+
+<div class="card">
+  <div class="card-title">上传背景图</div>
+  <form method="post" enctype="multipart/form-data">
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+      <div class="form-group" style="margin:0;flex:1;min-width:160px;">
+        <label class="form-label">应用范围</label>
+        <select class="form-control" name="target">
+          <option value="global">通用背景（各场默认）</option>
+          {% for s in available_sessions %}
+          <option value="session_{{ s }}">{{ session_names[s] }} 专用</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;flex:1;min-width:160px;">
+        <label class="form-label">选择图片</label>
+        <input type="file" name="bg_image" accept="image/*" required style="width:100%;">
+      </div>
+      <button class="btn" type="submit">上传 / 替换</button>
+    </div>
+  </form>
+</div>
+
+{% if preview is defined %}
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;">
+  <div class="card" style="padding:1rem;">
+    <div style="font-weight:700;font-size:.88rem;margin-bottom:.6rem;">通用背景</div>
+    <img src="{{ preview.global }}" style="width:100%;height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">
+  </div>
+  {% for s in available_sessions %}
+  <div class="card" style="padding:1rem;">
+    <div style="font-weight:700;font-size:.88rem;margin-bottom:.6rem;">{{ session_names[s] }} 背景</div>
+    <img src="{{ preview['session_' ~ s] }}" style="width:100%;height:140px;object-fit:cover;border-radius:6px;border:1px solid var(--border);">
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

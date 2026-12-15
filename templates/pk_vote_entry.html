@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}录入票数 — {{ class_row.name }}{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('judge_pk_list') }}">← 返回列表</a>
+{% endblock %}
+{% block extra_style %}
+.vs-bar {
+  display: flex; align-items: center; justify-content: center; gap: 1rem;
+  padding: 1rem 0 .5rem;
+  font-size: .9rem; color: var(--muted);
+}
+.vs-bar .my-side  { font-weight: 800; color: var(--primary); font-size: 1rem; }
+.votes-input {
+  font-size: 2.4rem !important;
+  text-align: center !important;
+  padding: 1rem !important;
+  font-weight: 900 !important;
+  letter-spacing: .05em;
+}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">录入票数</div>
+</div>
+
+<div class="vs-bar">
+  <span class="my-side">{{ class_row.name }}</span>
+  <span style="opacity:.4;font-size:1.1rem;font-weight:700;">VS</span>
+  <span>{{ opponent_name }}</span>
+</div>
+
+<form method="post">
+  <div class="card">
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label" style="font-size:.9rem;">
+        「{{ class_row.name }}」的票数
+      </label>
+      <input class="form-control votes-input" type="number" name="votes"
+             min="0" value="{{ current_votes if current_votes else '' }}" autofocus required>
+      <div class="form-hint">直接输入该选手的当前总票数，保存后实时更新到大屏</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:.7rem;">
+    <button class="btn btn-lg" type="submit" style="flex:1;">💾 保存</button>
+    <a class="btn btn-ghost btn-lg" href="{{ url_for('judge_pk_list') }}" style="flex:1;text-align:center;">取消</a>
+  </div>
+</form>
+{% endblock %}

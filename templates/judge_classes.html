@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ session_names[active_session] }} 评分列表{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('judge_select_session') }}">↔ 换场次</a>
+{% endblock %}
+{% block extra_style %}
+/* ── 进度条 ── */
+.progress-wrap { height: 8px; background: var(--border); border-radius: 99px; margin: .4rem 0 1.3rem; }
+.progress-bar  { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), #7c3aed); transition: width .4s; }
+.progress-info { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-bottom: .3rem; }
+
+/* ── 卡片列表（手机） ── */
+.class-list { display: flex; flex-direction: column; gap: .65rem; }
+.class-card {
+  display: flex; align-items: center; gap: .8rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: .9rem 1rem;
+  box-shadow: var(--shadow-sm);
+}
+.class-card.scored { border-left: 4px solid var(--success); }
+.class-card.unscored { border-left: 4px solid var(--border); }
+.card-order {
+  flex-shrink: 0; width: 36px; height: 36px;
+  border-radius: 50%; background: var(--primary-light);
+  color: var(--primary); font-weight: 800; font-size: .85rem;
+  display: flex; align-items: center; justify-content: center;
+}
+.card-info { flex: 1; min-width: 0; }
+.card-name  { font-weight: 700; font-size: 1rem; }
+.card-score { font-size: .82rem; color: var(--muted); margin-top: .1rem; }
+.card-score.done { color: var(--success); font-weight: 600; }
+.card-action { flex-shrink: 0; }
+
+/* ── 大屏仍保留表格 ── */
+@media (min-width: 640px) {
+  .class-list  { display: none; }
+  .table-view  { display: block; }
+}
+@media (max-width: 639px) {
+  .class-list  { display: flex; }
+  .table-view  { display: none; }
+}
+{% endblock %}
+{% block content %}
+
+{% set total  = classes|length %}
+{% set scored = classes|selectattr('my_score', 'ne', none)|list|length %}
+
+<div class="page-header">
+  <div class="page-title">{{ session_names[active_session] }}</div>
+  <div class="page-sub">{{ participant_label }}列表 · 已评 {{ scored }} / {{ total }}</div>
+</div>
+
+{% if total > 0 %}
+<div class="progress-info">
+  <span>评分进度</span>
+  <span>{{ scored }} / {{ total }}</span>
+</div>
+<div class="progress-wrap">
+  <div class="progress-bar" style="width:{{ (scored/total*100)|int if total > 0 else 0 }}%"></div>
+</div>
+{% endif %}
+
+<!-- 手机：卡片列表 -->
+<div class="class-list">
+  {% for c in classes %}
+  <div class="class-card {{ 'scored' if c.my_score is not none else 'unscored' }}">
+    <div class="card-order">{{ c.order_no }}</div>
+    <div class="card-info">
+      <div class="card-name">{{ c.name }}</div>
+      <div class="card-score {{ 'done' if c.my_score is not none else '' }}">
+        {% if c.my_score is not none %}
+          ✓ 已评：{{ "%.2f"|format(c.my_score) }} 分
+        {% else %}
+          未评分
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-action">
+      {% if c.my_score is none %}
+      <a class="btn" href="{{ url_for('judge_score', class_id=c.id) }}"
+         style="padding:.6rem 1rem;font-size:.9rem;">评分</a>
+      {% else %}
+      <span style="color:var(--success);font-size:1.4rem;">✓</span>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- 平板/桌面：表格 -->
+<div class="table-view">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:80px;">出场顺序</th>
+          <th>{{ participant_label }}</th>
+          <th style="width:130px;">我的评分</th>
+          <th style="width:100px;">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in classes %}
+        <tr>
+          <td><span class="badge badge-gray">{{ c.order_no }}</span></td>
+          <td style="font-weight:600;">{{ c.name }}</td>
+          <td>
+            {% if c.my_score is not none %}
+              <span class="badge badge-green">{{ "%.2f"|format(c.my_score) }}</span>
+            {% else %}
+              <span style="color:var(--muted);font-size:.82rem;">未评分</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if c.my_score is none %}
+            <a class="btn btn-sm" href="{{ url_for('judge_score', class_id=c.id) }}">去评分</a>
+            {% else %}
+            <span style="color:var(--success);">✓ 完成</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if classes|length == 0 %}
+<div class="card" style="text-align:center;color:var(--muted);padding:2rem;">该场次暂无参赛对象</div>
+{% endif %}
+{% endblock %}

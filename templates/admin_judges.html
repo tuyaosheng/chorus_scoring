@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}评委管理{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.judge-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+@media (max-width: 480px) { .judge-form-grid { grid-template-columns:1fr; } }
+{% endblock %}
+{% block extra_head %}
+{% include "_avatar_cropper.html" %}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">👨‍⚖️ 评委管理</div>
+  <div class="page-sub">共 {{ judges|length }} 名评委</div>
+</div>
+
+<!-- 新增 -->
+<details class="card" style="margin-bottom:1.2rem;">
+  <summary style="font-weight:700;font-size:.9rem;cursor:pointer;list-style:none;display:flex;align-items:center;gap:.4rem;">
+    <span>＋</span> 新增评委
+  </summary>
+  <form method="post" enctype="multipart/form-data" style="margin-top:1rem;">
+    <div class="judge-form-grid">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">姓名 <span class="req">必填</span></label>
+        <input class="form-control" type="text" name="name" required>
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">参与场次</label>
+        <div style="display:flex;gap:1rem;margin-top:.4rem;flex-wrap:wrap;">
+          {% for s in available_sessions %}
+          <label style="font-weight:400;display:flex;align-items:center;gap:.3rem;">
+            <input type="checkbox" name="sessions" value="{{ s }}" checked> {{ session_names[s] }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:.8rem;">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">上传头像</label>
+        <input type="file" name="avatar_file" accept="image/*"
+               data-avatar-crop-single data-preview-id="new_avatar_preview" style="width:100%;">
+        <div class="form-hint">选择后会先进入手动裁剪，再保存为统一头像尺寸</div>
+        <img id="new_avatar_preview"
+             style="height:56px;width:56px;border-radius:50%;object-fit:cover;display:none;margin-top:.4rem;border:2px solid var(--border);">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">或头像地址 <span class="opt">可选</span></label>
+        <input class="form-control" type="text" name="avatar"
+               placeholder="https://... 或文件名.jpg">
+        <div class="form-hint">文件名会从 /static/uploads/ 读取</div>
+      </div>
+    </div>
+    <div style="margin-top:.9rem;">
+      <button class="btn" type="submit">＋ 添加评委</button>
+    </div>
+  </form>
+</details>
+
+<!-- 列表 -->
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th style="width:50px;">ID</th>
+        <th style="width:72px;">头像</th>
+        <th>姓名</th>
+        <th>参与场次</th>
+        <th style="width:180px;">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for j in judges %}
+      <tr>
+        <td style="color:var(--muted);">{{ j.id }}</td>
+        <td>
+          {% if j.avatar_url %}
+            <img src="{{ j.avatar_url }}"
+                 style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid var(--border);">
+          {% else %}
+            <div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#c7d2fe,#a5b4fc);display:flex;align-items:center;justify-content:center;font-size:1.2rem;">👤</div>
+          {% endif %}
+        </td>
+        <td style="font-weight:700;">{{ j.name }}</td>
+        <td>
+          {% for s in available_sessions %}
+            {% if s in j.sessions %}<span class="badge badge-blue" style="margin-right:.3rem;">{{ session_names[s] }}</span>{% endif %}
+          {% endfor %}
+          {% if not j.sessions %}<span class="badge badge-gray">无</span>{% endif %}
+        </td>
+        <td>
+          <a class="btn btn-outline btn-sm" href="{{ url_for('admin_judge_edit', judge_id=j.id) }}">编辑</a>
+          <form method="post" action="{{ url_for('admin_judge_delete', judge_id=j.id) }}"
+                style="display:inline;"
+                onsubmit="return confirm('确定删除该评委及其所有评分吗？');">
+            <button class="btn btn-secondary btn-sm" type="submit">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if not judges %}
+<div class="card" style="text-align:center;color:var(--muted);padding:2rem;">暂无评委，点击上方"新增"添加</div>
+{% endif %}
+{% endblock %}

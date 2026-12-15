@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}成绩汇总 — {{ session_names[active_session] }}{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.tab-bar { display: flex; gap: .5rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.act-bar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.results-table { min-width: 600px; }
+/* 平均分列加粗高亮 */
+.col-avg { font-size: 1.05rem; font-weight: 800; color: var(--primary); }
+/* 评委分数列 */
+.col-judge { text-align: center; min-width: 72px; }
+.col-judge-score { text-align: center; color: #374151; }
+.score-empty { color: var(--muted); font-size: .8rem; }
+.score-dropped {
+  color: #9ca3af;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+.drop-tag {
+  display: inline-block;
+  font-size: .68rem;
+  line-height: 1.1;
+  padding: 1px 4px;
+  border-radius: 4px;
+  margin-left: 2px;
+  text-decoration: none;
+  vertical-align: middle;
+}
+.drop-tag-high { background: #fee2e2; color: #b91c1c; }
+.drop-tag-low  { background: #e0f2fe; color: #0369a1; }
+.mode-switch-form {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+.mode-pill {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+.mode-pill button {
+  border: none;
+  background: transparent;
+  padding: .35rem .7rem;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.mode-pill button.active {
+  background: var(--primary);
+  color: #fff;
+}
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">📊 成绩汇总</div>
+  <div class="page-sub">{{ session_names[active_session] }} · {{ score_calc_info.desc }}</div>
+</div>
+
+<!-- 场次切换 -->
+<div class="tab-bar">
+  {% for s in available_sessions %}
+  <a class="btn {% if active_session==s %}btn-primary{% else %}btn-outline{% endif %} btn-sm"
+     href="{{ url_for('results_by_session', session_no=s) }}">{{ session_names[s] }}</a>
+  {% endfor %}
+</div>
+
+<!-- 功能按钮 -->
+<div class="act-bar">
+  <a class="btn btn-sm" href="{{ url_for('awards', session_no=active_session) }}">🏆 颁奖展示</a>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('export_matrix', session_no=active_session) }}">📤 导出 Excel</a>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('admin_awards_bg') }}">颁奖背景</a>
+  <form class="mode-switch-form" method="post" action="{{ url_for('admin_set_score_mode') }}">
+    <input type="hidden" name="next" value="{{ request.path }}">
+    <span style="font-size:.8rem;color:var(--muted);">算分方式：</span>
+    <span class="mode-pill">
+      <button type="submit" name="score_calc_mode" value="average"
+              class="{% if score_calc_mode == 'average' %}active{% endif %}">直接平均</button>
+      <button type="submit" name="score_calc_mode" value="trimmed"
+              class="{% if score_calc_mode == 'trimmed' %}active{% endif %}">去最高最低</button>
+    </span>
+  </form>
+</div>
+
+<p style="font-size:.8rem;color:var(--muted);margin:.0 0 .8rem;">
+  ℹ️ 本场不参与的评委已排除。
+  <span style="color:#94a3b8;">页面每 3 秒自动刷新（可左右滑动表格）</span>
+</p>
+
+<div class="table-wrap">
+  <table class="results-table">
+    <thead>
+      <tr>
+        <th style="width:54px;">顺序</th>
+        <th style="min-width:140px;">{{ participant_label }}</th>
+        {% for j in judges %}
+        <th class="col-judge">{{ j.name }}</th>
+        {% endfor %}
+        <th style="width:140px;">{{ score_calc_info.short_label }}</th>
+        <th style="width:80px;">奖项</th>
+        <th style="width:70px;">大屏</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      {% set scored_cnt = (r.scores | reject('equalto', none) | list | length) %}
+      <tr>
+        <td><span class="badge badge-gray">{{ r.order_no }}</span></td>
+        <td style="font-weight:600;">{{ r.name }}</td>
+        {% for sc in r.scores %}
+        <td class="col-judge-score">
+          {% if sc is not none %}
+            {% if loop.index0 == r.dropped_high_idx %}
+              <span class="score-dropped">{{ "%.2f"|format(sc) }}</span><span class="drop-tag drop-tag-high">高</span>
+            {% elif loop.index0 == r.dropped_low_idx %}
+              <span class="score-dropped">{{ "%.2f"|format(sc) }}</span><span class="drop-tag drop-tag-low">低</span>
+            {% else %}
+              {{ "%.2f"|format(sc) }}
+            {% endif %}
+          {% else %}
+            <span class="score-empty">—</span>
+          {% endif %}
+        </td>
+        {% endfor %}
+        <td class="col-avg">
+          {% if r.avg is not none %}
+            {{ "%.2f"|format(r.avg) }}
+            <small style="font-size:.7rem;font-weight:400;color:var(--muted);">（{{ scored_cnt }}人）</small>
+          {% else %}
+            <span style="color:var(--muted);">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if r.award != '—' %}
+            <span class="badge badge-yellow">{{ r.award }}</span>
+          {% else %}
+            <span style="color:var(--muted);">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <a class="btn btn-outline btn-sm" target="_blank"
+             href="{{ url_for('display_score', class_id=r.id) }}">大屏</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if rows|length == 0 %}
+<div class="card" style="text-align:center;color:var(--muted);padding:2rem;">该场暂无参赛对象</div>
+{% endif %}
+
+{% endblock %}

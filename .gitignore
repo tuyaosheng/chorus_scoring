@@ -1,0 +1,26 @@
+# Python / 虚拟环境 / 打包产物
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+python/
+build/
+dist/
+*.zip
+
+# 本地运行时数据与用户上传资源（防止隐私与现场数据泄露）
+chorus.db
+chorus.db-journal
+chorus.db-wal
+chorus.db-shm
+static/uploads/*
+!static/uploads/.gitkeep
+
+# IDE / 编辑器 / 本地工具配置
+.idea/
+.vscode/
+.claude/
+*.iml
+.DS_Store
+Thumbs.db

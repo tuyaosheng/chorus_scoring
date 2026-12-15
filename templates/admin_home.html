@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}后台管理{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('index') }}">← 返回首页</a>
+{% endblock %}
+{% block extra_style %}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.menu-card {
+  display: flex; align-items: center; gap: .9rem;
+  padding: .9rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  text-decoration: none;
+  color: var(--text);
+  font-weight: 600;
+  font-size: .9rem;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .15s, transform .12s, border-color .15s;
+}
+.menu-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); border-color: var(--primary); color: var(--primary); }
+.menu-card .mi { font-size: 1.45rem; flex-shrink: 0; }
+.menu-card .mt { display: flex; flex-direction: column; gap: .08rem; }
+.menu-card .ms { font-size: .75rem; color: var(--muted); font-weight: 400; }
+.sec-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 1.1rem 0 .5rem; }
+@media (max-width: 480px) { .grid2 { grid-template-columns: 1fr; } }
+.menu-card .mt > span:first-child { min-width: 0; word-break: break-all; }
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">后台管理</div>
+  <div class="page-sub">{{ competition_title }}</div>
+</div>
+
+<div class="sec-label">赛事配置</div>
+<div class="grid2">
+  <a class="menu-card" href="{{ url_for('admin_competition_settings') }}">
+    <span class="mi">⚙️</span>
+    <div class="mt"><span>比赛基本设置</span><span class="ms">标题、场次名、称谓</span></div>
+  </a>
+  <a class="menu-card" href="{{ url_for('admin_import') }}">
+    <span class="mi">📥</span>
+    <div class="mt"><span>数据导入 / 清空</span><span class="ms">批量导入，CSV模板</span></div>
+  </a>
+</div>
+
+<div class="sec-label">参赛管理</div>
+<div class="grid2">
+  {% for s in available_sessions %}
+    {% if session_types[s] == 'pk' %}
+    <a class="menu-card" href="{{ url_for('admin_pk', session_no=s) }}">
+      <span class="mi">⚔️</span>
+      <div class="mt"><span>{{ session_names[s] }}</span><span class="ms">PK 对决管理</span></div>
+    </a>
+    {% else %}
+    <a class="menu-card" href="{{ url_for('admin_classes_by_session', session_no=s) }}">
+      <span class="mi">📋</span>
+      <div class="mt"><span>{{ session_names[s] }}</span><span class="ms">参赛{{ participant_label }}管理</span></div>
+    </a>
+    {% endif %}
+  {% endfor %}
+  <a class="menu-card" href="{{ url_for('admin_judges') }}">
+    <span class="mi">👨‍⚖️</span>
+    <div class="mt"><span>评委管理</span><span class="ms">姓名、头像、参与场次</span></div>
+  </a>
+</div>
+
+<div class="sec-label">成绩与颁奖</div>
+<div class="grid2">
+  {% for s in available_sessions %}
+    {% if session_types[s] == 'pk' %}
+    <a class="menu-card" href="{{ url_for('admin_pk', session_no=s) }}">
+      <span class="mi">🗳️</span>
+      <div class="mt"><span>票数汇总</span><span class="ms">{{ session_names[s] }}</span></div>
+    </a>
+    {% else %}
+    <a class="menu-card" href="{{ url_for('results_by_session', session_no=s) }}">
+      <span class="mi">📊</span>
+      <div class="mt"><span>成绩汇总</span><span class="ms">{{ session_names[s] }}</span></div>
+    </a>
+    {% endif %}
+  {% endfor %}
+  {% for s in available_sessions %}
+    {% if session_types[s] != 'pk' %}
+    <a class="menu-card" href="{{ url_for('export_matrix', session_no=s) }}">
+      <span class="mi">📤</span>
+      <div class="mt"><span>导出 Excel</span><span class="ms">{{ session_names[s] }}</span></div>
+    </a>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div class="sec-label">展示设置</div>
+<div class="grid2">
+  <a class="menu-card" href="{{ url_for('upload_bg') }}">
+    <span class="mi">🖼️</span>
+    <div class="mt"><span>大屏背景图</span><span class="ms">成绩展示背景</span></div>
+  </a>
+  <a class="menu-card" href="{{ url_for('admin_awards_bg') }}">
+    <span class="mi">🏆</span>
+    <div class="mt"><span>颁奖背景管理</span><span class="ms">各奖项独立背景</span></div>
+  </a>
+  <a class="menu-card" href="{{ url_for('admin_display_settings') }}">
+    <span class="mi">🎨</span>
+    <div class="mt"><span>展示样式设置</span><span class="ms">字体、颜色、头像</span></div>
+  </a>
+</div>
+{% endblock %}

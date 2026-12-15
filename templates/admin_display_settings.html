@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}展示样式设置{% endblock %}
+{% block header_extra %}
+  <a class="hbtn" href="{{ url_for('admin_home') }}">← 后台</a>
+{% endblock %}
+{% block extra_style %}
+.fs-grid { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+@media (max-width: 480px) { .fs-grid { grid-template-columns:1fr; } }
+input[type="color"] { width:48px; height:44px; border:1.5px solid var(--border); border-radius:6px; cursor:pointer; padding:2px; }
+{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="page-title">🎨 展示样式设置</div>
+  <div class="page-sub">影响成绩大屏的字体大小与颜色</div>
+</div>
+
+<form method="post">
+  <div class="card">
+    <div class="card-title">显示选项</div>
+    <label style="font-weight:400;display:flex;align-items:center;gap:.5rem;cursor:pointer;">
+      <input type="checkbox" name="show_judge_avatar"
+             {% if cfg.show_judge_avatar == '1' %}checked{% endif %}
+             style="width:16px;height:16px;">
+      <span style="font-weight:600;">在大屏展示评委头像</span>
+    </label>
+  </div>
+
+  <div class="card">
+    <div class="card-title">颜色</div>
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label">文字颜色</label>
+      <div style="display:flex;align-items:center;gap:.8rem;">
+        <input type="color" name="font_color" value="{{ cfg.font_color }}">
+        <span style="font-size:.88rem;color:var(--muted);">当前：{{ cfg.font_color }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">字体大小（单位：vw，相对屏幕宽度）</div>
+    <div class="fs-grid">
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">评委姓名</label>
+        <input class="form-control" type="number" step="0.1" name="judge_name_fs"
+               value="{{ cfg.judge_name_fs }}" placeholder="1.0">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">评委分数</label>
+        <input class="form-control" type="number" step="0.1" name="judge_score_fs"
+               value="{{ cfg.judge_score_fs }}" placeholder="1.4">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">最终分数</label>
+        <input class="form-control" type="number" step="0.1" name="final_score_fs"
+               value="{{ cfg.final_score_fs }}" placeholder="5.0">
+      </div>
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label">{{ participant_label }}名称</label>
+        <input class="form-control" type="number" step="0.1" name="class_name_fs"
+               value="{{ cfg.class_name_fs }}" placeholder="2.0">
+      </div>
+    </div>
+  </div>
+
+  <button class="btn" type="submit">💾 保存设置</button>
+</form>
+{% endblock %}
