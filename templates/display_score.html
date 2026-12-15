@@ -25,32 +25,7 @@
     .judge-card{
       display:flex;flex-direction:column;align-items:center;
       min-width:10vw;background:transparent;border:none;box-shadow:none;
-      transition:opacity .2s;
     }
-    .judge-card.is-dropped{
-      opacity:.48;
-    }
-    .judge-card.is-dropped .judge-score{
-      text-decoration:line-through;
-      text-decoration-thickness:.24vw;
-      text-decoration-color:rgba(255,255,255,.88);
-    }
-    .judge-card.is-dropped .judge-avatar{
-      filter:grayscale(60%);
-    }
-    .drop-badge{
-      margin-top:.38vw;
-      padding:.16vw .58vw;
-      border-radius:999px;
-      font-size:1.05vw;
-      font-weight:700;
-      letter-spacing:.05em;
-      color:#fff;
-      line-height:1.25;
-      box-shadow:0 2px 10px rgba(0,0,0,.35);
-    }
-    .drop-badge.high{background:rgba(220,38,38,.85);}
-    .drop-badge.low{background:rgba(2,132,199,.85);}
     .judge-name{
       font-size:max(calc({{ display_cfg.judge_name_fs }}vw * 2.05), 2.05vw);
       opacity:.98;margin-bottom:.5vw;font-weight:800;
@@ -130,14 +105,9 @@
   <!-- 评委分数行 -->
   <div class="judge-row">
     {% for j in judge_scores %}
-    <div class="judge-card{% if j.drop_type %} is-dropped{% endif %}">
+    <div class="judge-card">
       <div class="judge-name">{{ j.name }}</div>
       <div class="judge-score">{{ "%.2f"|format(j.total) }}</div>
-      {% if j.drop_type == 'high' %}
-        <div class="drop-badge high">去掉最高</div>
-      {% elif j.drop_type == 'low' %}
-        <div class="drop-badge low">去掉最低</div>
-      {% endif %}
       {% if j.avatar_url %}
         <img src="{{ j.avatar_url }}" class="judge-avatar" alt="{{ j.name }}">
       {% endif %}

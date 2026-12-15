@@ -710,18 +710,10 @@ def display_score(class_id):
             "name": r["judge_name"],
             "avatar_url": resolve_avatar_path(r["avatar"]),
             "total": r["total"],
-            "drop_type": None,
         })
 
     score_mode = get_score_calc_mode()
-    totals = [r["total"] for r in judge_scores]
-    max_idx, min_idx = get_dropped_score_indices(totals, mode=score_mode)
-    if max_idx is not None:
-        judge_scores[max_idx]["drop_type"] = "high"
-    if min_idx is not None:
-        judge_scores[min_idx]["drop_type"] = "low"
-
-    final_score = trimmed_average(totals, mode=score_mode)
+    final_score = trimmed_average([r["total"] for r in judge_scores], mode=score_mode)
     final_score_str = f"{final_score:.2f}"
     bg_url = get_bg_url(class_row["session"])
     display_cfg = get_display_settings()
@@ -957,13 +949,11 @@ def results_by_session(session_no):
 
     score_mode = get_score_calc_mode()
     class_avg = {}
-    class_dropped = {}
     for c in classes:
-        row_scores = [scores_map[c["id"]].get(j["id"]) for j in judges]
-        totals = [v for v in row_scores if v is not None]
+        totals = [scores_map[c["id"]].get(j["id"]) for j in judges
+                  if scores_map[c["id"]].get(j["id"]) is not None]
         avg = trimmed_average(totals, mode=score_mode) if totals else None
         class_avg[c["id"]] = avg
-        class_dropped[c["id"]] = get_dropped_score_indices(row_scores, mode=score_mode)
 
     cfg = get_award_cfg()
     ranked = [(c["id"], class_avg[c["id"]]) for c in classes if class_avg[c["id"]] is not None]
@@ -978,14 +968,11 @@ def results_by_session(session_no):
 
     matrix_rows = []
     for c in classes:
-        high_idx, low_idx = class_dropped[c["id"]]
         row = {
             "id": c["id"],
             "name": c["name"],
             "order_no": c["order_no"],
             "scores": [scores_map[c["id"]].get(j["id"]) for j in judges],
-            "dropped_high_idx": high_idx,
-            "dropped_low_idx": low_idx,
             "avg": class_avg[c["id"]],
             "award": award_of(c["id"])
         }

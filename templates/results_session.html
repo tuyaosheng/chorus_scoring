@@ -13,23 +13,6 @@
 .col-judge { text-align: center; min-width: 72px; }
 .col-judge-score { text-align: center; color: #374151; }
 .score-empty { color: var(--muted); font-size: .8rem; }
-.score-dropped {
-  color: #9ca3af;
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-.drop-tag {
-  display: inline-block;
-  font-size: .68rem;
-  line-height: 1.1;
-  padding: 1px 4px;
-  border-radius: 4px;
-  margin-left: 2px;
-  text-decoration: none;
-  vertical-align: middle;
-}
-.drop-tag-high { background: #fee2e2; color: #b91c1c; }
-.drop-tag-low  { background: #e0f2fe; color: #0369a1; }
 .mode-switch-form {
   display: inline-flex;
   align-items: center;
@@ -118,13 +101,7 @@
         {% for sc in r.scores %}
         <td class="col-judge-score">
           {% if sc is not none %}
-            {% if loop.index0 == r.dropped_high_idx %}
-              <span class="score-dropped">{{ "%.2f"|format(sc) }}</span><span class="drop-tag drop-tag-high">高</span>
-            {% elif loop.index0 == r.dropped_low_idx %}
-              <span class="score-dropped">{{ "%.2f"|format(sc) }}</span><span class="drop-tag drop-tag-low">低</span>
-            {% else %}
-              {{ "%.2f"|format(sc) }}
-            {% endif %}
+            {{ "%.2f"|format(sc) }}
           {% else %}
             <span class="score-empty">—</span>
           {% endif %}

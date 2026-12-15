@@ -60,9 +60,9 @@
   - `admin_set_score_mode()`（`POST /admin/set_score_mode`）：成绩汇总页快捷切换入口，带站内路径校验防止开放重定向
 - **全局模板注入**：`inject_globals()` 注入 `competition_title`、`session_names`、`session_types`、`available_sessions`、`participant_label`、`score_calc_mode`、`score_calc_info`
 - **奖项计算**：`get_award_cfg()` + `compute_award_sets(ranked_pairs, cfg)`（按 `round(score, 2)` 判定同分晋高并压缩下一档名额）
-- **大屏渲染**：
-  - `templates/display_score.html`：通过 `j.drop_type`（`'high'` / `'low'` / `None`）渲染 `.is-dropped` 样式和 `去掉最高` / `去掉最低` 徽章
-  - `templates/results_session.html`：通过 `r.dropped_high_idx` / `r.dropped_low_idx` 标记表格中被剔除的单元格，并在顶部提供实时切换开关
+- **大屏与汇总渲染**：
+  - `templates/display_score.html`：直接展示所有评委得分与最终得分，不对最高/最低分做划掉、变暗等特效
+  - `templates/results_session.html`：展示各评委原始分、最终平均分与奖项，并在顶部提供算分方式实时切换开关
 - **CSV 导入**：`_read_csv_rows()` 按 `utf-8-sig` → `gb18030` → `utf-16` 依次尝试解码，兼容 Excel 导出的常见中文编码
 
 ---
